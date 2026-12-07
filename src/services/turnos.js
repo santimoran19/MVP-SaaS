@@ -30,18 +30,14 @@ export const turnosService = {
   async obtenerHorariosDisponibles(profesionalId, servicioId, fecha, excludeTurnoId = null) {
     const fechaStr = format(fecha, 'yyyy-MM-dd')
 
-    let turnosQuery = supabase
-      .from('turnos')
-      .select('hora, servicios(duracion_minutos)')
-      .eq('profesional_id', profesionalId)
-      .eq('fecha', fechaStr)
-      .not('estado', 'eq', 'cancelado')
+    // Solo hora y duración: los datos de los clientes no salen de la base.
+    const ocupadosQuery = supabase.rpc('horarios_ocupados', {
+      p_profesional: profesionalId,
+      p_fecha: fechaStr,
+      p_excluir: excludeTurnoId,
+    })
 
-    if (excludeTurnoId) {
-      turnosQuery = turnosQuery.not('id', 'eq', excludeTurnoId)
-    }
-
-    const [{ data: servicio }, { data: horario }, { data: turnosExistentes }, { data: bloqueos }] =
+    const [{ data: servicio }, { data: horario }, { data: ocupados }, { data: bloqueos }] =
       await Promise.all([
         supabase.from('servicios').select('duracion_minutos').eq('id', servicioId).single(),
         supabase
@@ -50,7 +46,7 @@ export const turnosService = {
           .eq('dia_semana', fecha.getDay())
           .eq('activo', true)
           .single(),
-        turnosQuery,
+        ocupadosQuery,
         supabase
           .from('bloqueos_horarios')
           .select('hora_inicio, hora_fin')
@@ -63,12 +59,31 @@ export const turnosService = {
     return calcularHorariosLibres(
       horario.hora_inicio,
       horario.hora_fin,
-      turnosExistentes || [],
+      ocupados || [],
       servicio.duracion_minutos,
       bloqueos || []
     )
   },
 
+  // Reserva del cliente desde la página pública. La función valida horario, bloqueos y
+  // solapamientos dentro de la base, así no depende de lo que mande el navegador.
+  async reservarTurno({ servicio_id, profesional_id, fecha, hora, nombre, whatsapp, email, notas }) {
+    const { data, error } = await supabase.rpc('reservar_turno', {
+      p_servicio: servicio_id,
+      p_profesional: profesional_id,
+      p_fecha: format(fecha, 'yyyy-MM-dd'),
+      p_hora: hora,
+      p_nombre: nombre,
+      p_whatsapp: whatsapp,
+      p_email: email,
+      p_notas: notas || null,
+    })
+
+    if (error) throw new Error(error.message)
+    return { id: data }
+  },
+
+  // Alta manual desde el panel (por ejemplo, un turno que entró por teléfono).
   async crearTurno(turnoData) {
     const fechaStr = format(turnoData.fecha, 'yyyy-MM-dd')
 
@@ -166,7 +181,7 @@ function calcularHorariosLibres(horaInicio, horaFin, turnosExistentes, duracionM
     const ocupado = turnosExistentes.some((turno) => {
       const [th, tm] = turno.hora.split(':').map(Number)
       const inicioTurno = th * 60 + tm
-      const finTurno = inicioTurno + (turno.servicios?.duracion_minutos || 30)
+      const finTurno = inicioTurno + (turno.duracion_minutos || 30)
       return inicioSlot < finTurno && finSlot > inicioTurno
     })
 

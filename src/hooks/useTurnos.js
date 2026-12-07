@@ -155,7 +155,7 @@ export function useCrearTurno() {
         throw new Error('No podés reservar en una fecha pasada')
       }
 
-      const turno = await turnosService.crearTurno(datos)
+      const turno = await turnosService.reservarTurno(datos)
 
       toast.success('¡Turno confirmado!', {
         id: toastId,
