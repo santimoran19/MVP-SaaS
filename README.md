@@ -20,6 +20,10 @@ Los formularios se validan con Zod, incluido el formato de teléfonos argentinos
 
 React 19, Vite, Tailwind CSS 4, componentes con Radix UI, React Hook Form + Zod, date-fns y Supabase (PostgreSQL, Auth y Row Level Security). Deploy en Vercel.
 
+## Modo demo
+
+Si no hay proyecto de Supabase configurado, o con `VITE_DEMO=true`, la app usa una base de ejemplo que vive en el navegador: una barbería con tres profesionales y turnos alrededor de la fecha de hoy. Se puede reservar, entrar al panel con `demo@turnoapp.com` / `demo1234`, confirmar, mover y cancelar turnos. Las reglas de la reserva son las mismas que valida la base de verdad. La demo publicada funciona así, para que no dependa de que el proyecto de Supabase esté activo.
+
 ## Correrlo en local
 
 1. Crear un proyecto en Supabase y correr `supabase/schema.sql` en el SQL editor. En una base que ya existía, alcanza con correr los archivos de `supabase/migrations/`.
@@ -30,6 +34,15 @@ React 19, Vite, Tailwind CSS 4, componentes con Radix UI, React Hook Form + Zod,
 ```bash
 npm install
 npm run dev
+```
+
+Sin el paso 3 arranca directo en modo demo.
+
+Tests (reglas de agenda, validaciones y reserva) y lint:
+
+```bash
+npm test
+npm run lint
 ```
 
 La reserva queda en `/` y el panel en `/admin` (pide login en `/login`).
@@ -44,13 +57,11 @@ src/
 │   ├── admin/      calendario, modales de turnos y gestión de servicios, profesionales y horarios
 │   └── ui/         componentes base
 ├── services/       acceso a Supabase por entidad (turnos, servicios, horarios, bloqueos)
-├── hooks/          useTurnos, useServicios
-└── lib/            cliente de Supabase, validaciones y utilidades
+├── services/demo/  la misma API sobre una base de ejemplo en el navegador
+├── hooks/          useTurnos, useServicios y useConsulta (carga de datos)
+└── lib/            agenda (cálculo de horarios), validaciones, sesión y cliente de Supabase
 supabase/
 ├── schema.sql      tablas, índices, políticas, funciones y horario inicial (lunes a sábado de 9 a 18)
 └── migrations/     cambios para aplicar sobre una base existente
 ```
 
-## Estado
-
-La demo está pausada porque el proyecto de Supabase está en el plan gratuito, que pausa las bases sin uso. El código está completo y se puede levantar con los pasos de arriba.

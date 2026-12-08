@@ -1,7 +1,5 @@
-import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { format } from 'date-fns'
 import { Loader2, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,17 +9,16 @@ import { Input } from '@/components/ui/input'
 import { turnoEditSchema } from '@/lib/validations'
 import { turnosService } from '@/services/turnos'
 import { useProfesionales } from '@/hooks/useServicios'
+import { useConsulta } from '@/hooks/useConsulta'
 import { cn } from '@/lib/utils'
 
 export function ModalEditarTurno({ turno, open, onOpenChange, onGuardar }) {
   const { profesionales } = useProfesionales(false)
-  const [slots, setSlots] = useState([])
-  const [loadingSlots, setLoadingSlots] = useState(false)
 
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -33,36 +30,35 @@ export function ModalEditarTurno({ turno, open, onOpenChange, onGuardar }) {
     },
   })
 
-  const profesionalId = watch('profesional_id')
-  const fechaSeleccionada = watch('fecha')
-  const horaSeleccionada = watch('hora')
+  const [profesionalId, fechaSeleccionada, horaSeleccionada] = useWatch({
+    control,
+    name: ['profesional_id', 'fecha', 'hora'],
+  })
 
-  // Cargar slots disponibles cuando cambia profesional o fecha
-  useEffect(() => {
-    if (!profesionalId || !fechaSeleccionada || !turno.servicio_id) return
-    setSlots([])
-    setLoadingSlots(true)
-    turnosService
-      .obtenerHorariosDisponibles(
-        profesionalId,
-        turno.servicio_id,
-        new Date(fechaSeleccionada + 'T00:00:00'),
-        turno.id // excluye el turno actual del cálculo de ocupados
-      )
-      .then((s) => {
-        // Siempre incluir la hora original si el profesional/fecha no cambiaron
-        const horaOriginal = turno.hora?.slice(0, 5)
-        const mismoProf = profesionalId === turno.profesional_id
-        const mismaFecha = fechaSeleccionada === turno.fecha
-        if (mismoProf && mismaFecha && horaOriginal && !s.includes(horaOriginal)) {
-          setSlots([horaOriginal, ...s].sort())
-        } else {
-          setSlots(s)
-        }
-      })
-      .catch(() => setSlots([]))
-      .finally(() => setLoadingSlots(false))
-  }, [profesionalId, fechaSeleccionada, turno.id, turno.servicio_id, turno.profesional_id, turno.fecha, turno.hora])
+  // Horarios libres para mover el turno, sin contar el propio turno como ocupado.
+  const claveSlots =
+    profesionalId && fechaSeleccionada && turno.servicio_id
+      ? `${turno.id}_${profesionalId}_${fechaSeleccionada}`
+      : null
+  const { datos: datosSlots, loading: loadingSlots } = useConsulta(
+    () =>
+      turnosService
+        .obtenerHorariosDisponibles(
+          profesionalId,
+          turno.servicio_id,
+          new Date(fechaSeleccionada + 'T00:00:00'),
+          turno.id,
+        )
+        .then((s) => {
+          // La hora original se ofrece siempre si no cambió el profesional ni la fecha.
+          const horaOriginal = turno.hora?.slice(0, 5)
+          const mismoLugar = profesionalId === turno.profesional_id && fechaSeleccionada === turno.fecha
+          return mismoLugar && horaOriginal && !s.includes(horaOriginal) ? [horaOriginal, ...s].sort() : s
+        })
+        .catch(() => []),
+    claveSlots,
+  )
+  const slots = claveSlots && !loadingSlots ? (datosSlots ?? []) : []
 
   const onSubmit = async (datos) => {
     try {

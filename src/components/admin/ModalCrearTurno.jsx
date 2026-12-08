@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useEffect } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format } from 'date-fns'
 import { Loader2, Clock } from 'lucide-react'
@@ -11,18 +11,17 @@ import { Input } from '@/components/ui/input'
 import { turnoAdminSchema } from '@/lib/validations'
 import { turnosService } from '@/services/turnos'
 import { useServicios, useProfesionales } from '@/hooks/useServicios'
+import { useConsulta } from '@/hooks/useConsulta'
 import { cn } from '@/lib/utils'
 
 export function ModalCrearTurno({ open, onOpenChange, onCreado }) {
   const { servicios } = useServicios(false)
   const { profesionales } = useProfesionales(false)
-  const [slots, setSlots] = useState([])
-  const [loadingSlots, setLoadingSlots] = useState(false)
 
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors, isSubmitting },
@@ -39,25 +38,28 @@ export function ModalCrearTurno({ open, onOpenChange, onCreado }) {
     },
   })
 
-  const servicioId = watch('servicio_id')
-  const profesionalId = watch('profesional_id')
-  const fechaSeleccionada = watch('fecha')
-  const horaSeleccionada = watch('hora')
+  const [servicioId, profesionalId, fechaSeleccionada, horaSeleccionada] = useWatch({
+    control,
+    name: ['servicio_id', 'profesional_id', 'fecha', 'hora'],
+  })
 
+  const claveSlots =
+    servicioId && profesionalId && fechaSeleccionada
+      ? `${profesionalId}_${servicioId}_${fechaSeleccionada}`
+      : null
+  const { datos: datosSlots, loading: loadingSlots } = useConsulta(
+    () =>
+      turnosService
+        .obtenerHorariosDisponibles(profesionalId, servicioId, new Date(fechaSeleccionada + 'T00:00:00'))
+        .catch(() => []),
+    claveSlots,
+  )
+  const slots = claveSlots && !loadingSlots ? (datosSlots ?? []) : []
+
+  // Si cambia el profesional, el servicio o la fecha, la hora elegida deja de valer.
   useEffect(() => {
-    if (!profesionalId || !fechaSeleccionada || !servicioId) {
-      setSlots([])
-      return
-    }
-    setSlots([])
     setValue('hora', '', { shouldValidate: false })
-    setLoadingSlots(true)
-    turnosService
-      .obtenerHorariosDisponibles(profesionalId, servicioId, new Date(fechaSeleccionada + 'T00:00:00'))
-      .then(setSlots)
-      .catch(() => setSlots([]))
-      .finally(() => setLoadingSlots(false))
-  }, [profesionalId, fechaSeleccionada, servicioId, setValue])
+  }, [claveSlots, setValue])
 
   const onSubmit = async (datos) => {
     try {
@@ -72,7 +74,6 @@ export function ModalCrearTurno({ open, onOpenChange, onCreado }) {
       })
       toast.success('Turno creado')
       reset({ fecha: format(new Date(), 'yyyy-MM-dd') })
-      setSlots([])
       onOpenChange(false)
       onCreado?.()
     } catch (e) {

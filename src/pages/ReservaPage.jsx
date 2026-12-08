@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { CheckCircle2, ChevronLeft, ChevronRight, Scissors, Plus, Home } from 'lucide-react'
-import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
+import { AvisoDemo } from '@/components/AvisoDemo'
 import { BookingStepper } from '@/components/booking/BookingStepper'
 import { PasoServicio } from '@/components/booking/PasoServicio'
 import { PasoProfesional } from '@/components/booking/PasoProfesional'
@@ -88,6 +87,7 @@ export function ReservaPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-background)]">
+      <AvisoDemo />
       {/* Header */}
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur-sm border-b border-[var(--color-border)]">
         <div className="max-w-screen-xl mx-auto px-4 h-14 flex items-center gap-3">
@@ -200,8 +200,6 @@ export function ReservaPage() {
 }
 
 function PantallaExito({ servicio, profesional, fecha, hora, onNuevaTurno }) {
-  const navigate = useNavigate()
-
   return (
     <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center p-4">
       <div className="max-w-sm w-full space-y-4">

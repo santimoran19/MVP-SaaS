@@ -1,8 +1,10 @@
 import { supabase } from '@/lib/supabase'
+import { MODO_DEMO } from '@/lib/demo'
+import { horariosDemo } from './demo/horarios'
 
 export const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
-export const horariosService = {
+const horariosSupabase = {
   async obtenerTodos() {
     const { data, error } = await supabase
       .from('configuracion_horarios')
@@ -34,3 +36,5 @@ export const horariosService = {
     return data
   },
 }
+
+export const horariosService = MODO_DEMO ? horariosDemo : horariosSupabase

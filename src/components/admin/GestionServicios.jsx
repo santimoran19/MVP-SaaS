@@ -155,7 +155,7 @@ export function GestionServicios({ servicios, onActualizar }) {
                 <Label>Duración (min)</Label>
                 <Input
                   type="number"
-                  min="10"
+                  min="15"
                   step="5"
                   {...register('duracion_minutos', { valueAsNumber: true })}
                 />

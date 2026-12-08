@@ -15,8 +15,9 @@ import { z } from 'zod'
  */
 function validarTelefonoAR(valor) {
   const digitos = valor.replace(/[\s\-().+]/g, '')
-  // Aceptamos: 549XXXXXXXXXX (13d), 54XXXXXXXXXX (12d), XXXXXXXXXXX (11d), XXXXXXXXXX (10d)
-  return /^(549\d{10}|54\d{10}|\d{11}|\d{10})$/.test(digitos)
+  // Aceptamos 549 o 54 + 10 dígitos, y característica con número con o sin el 0
+  // y con o sin el 15 (de 10 a 13 dígitos en total).
+  return /^(549\d{10}|54\d{10}|0?\d{10,12})$/.test(digitos)
 }
 
 // ─────────────────────────────────────────────
@@ -69,7 +70,7 @@ export const servicioSchema = z.object({
   duracion_minutos: z
     .number({ invalid_type_error: 'Ingresá un número' })
     .int()
-    .min(10, 'Mínimo 10 minutos')
+    .min(15, 'Mínimo 15 minutos')
     .max(480, 'Máximo 8 horas'),
   precio: z
     .number({ invalid_type_error: 'Ingresá un precio' })

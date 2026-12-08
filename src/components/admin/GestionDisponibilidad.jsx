@@ -1,8 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { Plus, Trash2, BanIcon, Loader2, CalendarOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,18 +10,27 @@ import { Label } from '@/components/ui/label'
 import { bloqueoSchema } from '@/lib/validations'
 import { bloqueosService } from '@/services/bloqueos'
 import { useProfesionales } from '@/hooks/useServicios'
+import { useConsulta } from '@/hooks/useConsulta'
 
 export function GestionDisponibilidad() {
   const { profesionales } = useProfesionales(false)
-  const [bloqueos, setBloqueos] = useState([])
-  const [loadingBloqueos, setLoadingBloqueos] = useState(false)
   const [fechaFiltro, setFechaFiltro] = useState(format(new Date(), 'yyyy-MM-dd'))
+  const {
+    datos,
+    loading: loadingBloqueos,
+    error: errorBloqueos,
+    recargar: recargarBloqueos,
+  } = useConsulta(() => bloqueosService.listarPorFecha(new Date(fechaFiltro + 'T00:00:00')), fechaFiltro)
+  const bloqueos = datos ?? []
+
+  useEffect(() => {
+    if (errorBloqueos) toast.error('Error al cargar bloqueos', { description: errorBloqueos.message })
+  }, [errorBloqueos])
 
   const {
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(bloqueoSchema),
@@ -34,21 +42,6 @@ export function GestionDisponibilidad() {
     },
   })
 
-  const cargarBloqueos = async (fecha) => {
-    setLoadingBloqueos(true)
-    try {
-      const data = await bloqueosService.listarPorFecha(new Date(fecha + 'T00:00:00'))
-      setBloqueos(data)
-    } catch (e) {
-      toast.error('Error al cargar bloqueos', { description: e.message })
-    } finally {
-      setLoadingBloqueos(false)
-    }
-  }
-
-  useEffect(() => {
-    cargarBloqueos(fechaFiltro)
-  }, [fechaFiltro])
 
   const crearBloqueo = async (datos) => {
     try {
@@ -61,17 +54,17 @@ export function GestionDisponibilidad() {
         hora_fin: '13:00',
         motivo: '',
       })
-      cargarBloqueos(fechaFiltro)
+      recargarBloqueos()
     } catch (e) {
       toast.error('No se pudo crear el bloqueo', { description: e.message })
     }
   }
 
-  const eliminarBloqueo = async (id, motivo) => {
+  const eliminarBloqueo = async (id) => {
     try {
       await bloqueosService.eliminar(id)
       toast.success('Bloqueo eliminado')
-      cargarBloqueos(fechaFiltro)
+      recargarBloqueos()
     } catch (e) {
       toast.error('Error al eliminar', { description: e.message })
     }
@@ -188,7 +181,7 @@ export function GestionDisponibilidad() {
                     )}
                   </div>
                   <button
-                    onClick={() => eliminarBloqueo(b.id, b.motivo)}
+                    onClick={() => eliminarBloqueo(b.id)}
                     title="Eliminar bloqueo"
                     className="h-7 w-7 rounded-lg flex items-center justify-center text-red-400 hover:bg-red-50 transition-colors"
                   >

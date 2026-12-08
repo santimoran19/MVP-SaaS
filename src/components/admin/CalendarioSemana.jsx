@@ -33,7 +33,7 @@ export function CalendarioSemana({ turnos, semanaActual, onSemanaAnterior, onSem
     setDiaActivoMobile(addDays(startOfWeek(semanaActual, { weekStartsOn: 1 }), 7))
   }
 
-  const NavHeader = () => (
+  const navHeader = (
     <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
       <Button variant="ghost" size="icon" onClick={handleSemanaAnterior}>
         <ChevronLeft className="h-4 w-4" />
@@ -50,7 +50,7 @@ export function CalendarioSemana({ turnos, semanaActual, onSemanaAnterior, onSem
 
   return (
     <div className="rounded-xl border border-[var(--color-border)] bg-white overflow-hidden max-w-4xl w-full">
-      <NavHeader />
+      {navHeader}
 
       {/* ═══════════════════════════════════════
           VISTA MOBILE — selector de día + lista

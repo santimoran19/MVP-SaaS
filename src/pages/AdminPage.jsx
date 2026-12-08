@@ -15,7 +15,8 @@ import {
   Plus,
   AlarmClock,
 } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
+import { auth } from '@/lib/auth'
+import { AvisoDemo } from '@/components/AvisoDemo'
 import { TarjetaTurno } from '@/components/admin/TarjetaTurno'
 import { CalendarioSemana } from '@/components/admin/CalendarioSemana'
 import { GestionServicios } from '@/components/admin/GestionServicios'
@@ -65,7 +66,7 @@ export function AdminPage() {
   const handleActualizarTurno = async () => { await recargarDia() }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    await auth.salir()
     navigate('/login', { replace: true })
   }
 
@@ -113,6 +114,7 @@ export function AdminPage() {
       {/* ── Columna principal ── */}
       <div className="flex-1 flex flex-col min-h-0">
         {/* Header fijo */}
+        <AvisoDemo conReinicio />
         <header className="flex-shrink-0 bg-white/90 backdrop-blur-sm border-b border-[var(--color-border)] px-4 lg:px-8 h-14 flex items-center justify-between z-10">
           <h1 className="font-semibold text-[var(--color-foreground)]">
             {VISTAS.find((v) => v.id === vista)?.label}

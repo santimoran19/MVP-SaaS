@@ -1,50 +1,18 @@
-import { useState, useEffect } from 'react'
 import { serviciosService, profesionalesService } from '@/services/servicios'
+import { useConsulta } from './useConsulta'
 
 export function useServicios(soloActivos = true) {
-  const [servicios, setServicios] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
-  const cargar = async () => {
-    try {
-      setLoading(true)
-      const data = await serviciosService.listar(soloActivos)
-      setServicios(data)
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    cargar()
-  }, [soloActivos])
-
-  return { servicios, loading, error, recargar: cargar }
+  const { datos, loading, error, recargar } = useConsulta(
+    () => serviciosService.listar(soloActivos),
+    `servicios-${soloActivos}`,
+  )
+  return { servicios: datos ?? [], loading, error: error?.message ?? null, recargar }
 }
 
 export function useProfesionales(soloActivos = true) {
-  const [profesionales, setProfesionales] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
-  const cargar = async () => {
-    try {
-      setLoading(true)
-      const data = await profesionalesService.listar(soloActivos)
-      setProfesionales(data)
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    cargar()
-  }, [soloActivos])
-
-  return { profesionales, loading, error, recargar: cargar }
+  const { datos, loading, error, recargar } = useConsulta(
+    () => profesionalesService.listar(soloActivos),
+    `profesionales-${soloActivos}`,
+  )
+  return { profesionales: datos ?? [], loading, error: error?.message ?? null, recargar }
 }

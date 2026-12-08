@@ -1,6 +1,8 @@
 import { supabase } from '@/lib/supabase'
+import { MODO_DEMO } from '@/lib/demo'
+import { serviciosDemo, profesionalesDemo } from './demo/servicios'
 
-export const serviciosService = {
+const serviciosSupabase = {
   async listar(soloActivos = true) {
     let query = supabase.from('servicios').select('*').order('nombre')
     if (soloActivos) query = query.eq('activo', true)
@@ -54,7 +56,7 @@ export const serviciosService = {
   },
 }
 
-export const profesionalesService = {
+const profesionalesSupabase = {
   async listar(soloActivos = true) {
     let query = supabase.from('profesionales').select('*').order('nombre')
     if (soloActivos) query = query.eq('activo', true)
@@ -106,3 +108,6 @@ export const profesionalesService = {
     return data
   },
 }
+
+export const serviciosService = MODO_DEMO ? serviciosDemo : serviciosSupabase
+export const profesionalesService = MODO_DEMO ? profesionalesDemo : profesionalesSupabase

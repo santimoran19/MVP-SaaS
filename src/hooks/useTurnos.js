@@ -1,139 +1,65 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useConsulta } from './useConsulta'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { turnosService } from '@/services/turnos'
-
-// ─────────────────────────────────────────────
-// Utilidades de timezone Buenos Aires
-// Usamos Intl API (nativa) en lugar de date-fns-tz
-// para no acoplar otra dependencia al bundle.
-// ─────────────────────────────────────────────
-const TZ = 'America/Argentina/Buenos_Aires'
-
-/** Devuelve la fecha actual en BA como string 'yyyy-MM-dd' */
-export function fechaHoyBA() {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date())
-}
-
-/** Devuelve la hora actual en BA como string 'HH:mm' */
-export function horaAhoraBA() {
-  return new Intl.DateTimeFormat('es-AR', {
-    timeZone: TZ,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date())
-}
-
-/**
- * Valida que una fecha seleccionada no sea pasada según el huso horario BA.
- * Compara sólo la fecha (sin hora) para permitir seleccionar hoy.
- */
-export function esFechaFutura(fecha) {
-  if (!fecha) return false
-  const fechaStr = format(fecha, 'yyyy-MM-dd')
-  return fechaStr >= fechaHoyBA()
-}
-
-/**
- * Filtra slots que ya pasaron si la fecha seleccionada es hoy en BA.
- * Evita mostrar horarios como "09:00" cuando ya son las 15:00.
- */
-export function filtrarSlotsPasados(slots, fecha) {
-  if (!fecha) return slots
-  const esHoy = format(fecha, 'yyyy-MM-dd') === fechaHoyBA()
-  if (!esHoy) return slots
-  const ahora = horaAhoraBA()
-  return slots.filter((slot) => slot > ahora)
-}
+import { esFechaFutura, filtrarSlotsPasados } from '@/lib/fechas'
 
 // ─────────────────────────────────────────────
 // Hooks
 // ─────────────────────────────────────────────
 
 export function useTurnosDia(fecha) {
-  const [turnos, setTurnos] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
   const fechaKey = fecha ? format(fecha, 'yyyy-MM-dd') : null
-
-  const cargar = useCallback(async () => {
-    if (!fechaKey) return
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await turnosService.obtenerTurnosDia(new Date(fechaKey + 'T00:00:00'))
-      setTurnos(data)
-    } catch (e) {
-      setError(e.message)
-      toast.error('No se pudieron cargar los turnos', { description: e.message })
-    } finally {
-      setLoading(false)
-    }
-  }, [fechaKey])
+  const { datos, loading, error, recargar } = useConsulta(
+    () => turnosService.obtenerTurnosDia(new Date(fechaKey + 'T00:00:00')),
+    fechaKey,
+  )
 
   useEffect(() => {
-    cargar()
-  }, [cargar])
+    if (error) toast.error('No se pudieron cargar los turnos', { description: error.message })
+  }, [error])
 
-  return { turnos, loading, error, recargar: cargar }
+  return { turnos: datos ?? [], loading, error: error?.message ?? null, recargar }
 }
 
 export function useTurnosSemana(fechaInicio, fechaFin) {
-  const [turnos, setTurnos] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
-
   const inicioKey = fechaInicio ? format(fechaInicio, 'yyyy-MM-dd') : null
   const finKey = fechaFin ? format(fechaFin, 'yyyy-MM-dd') : null
+  const { datos, loading, error } = useConsulta(
+    () =>
+      turnosService.obtenerTurnosSemana(
+        new Date(inicioKey + 'T00:00:00'),
+        new Date(finKey + 'T00:00:00'),
+      ),
+    inicioKey && finKey ? `${inicioKey}_${finKey}` : null,
+  )
 
   useEffect(() => {
-    if (!inicioKey || !finKey) return
-    setLoading(true)
-    turnosService
-      .obtenerTurnosSemana(
-        new Date(inicioKey + 'T00:00:00'),
-        new Date(finKey + 'T00:00:00')
-      )
-      .then(setTurnos)
-      .catch((e) => {
-        setError(e.message)
-        toast.error('Error al cargar el calendario')
-      })
-      .finally(() => setLoading(false))
-  }, [inicioKey, finKey])
+    if (error) toast.error('Error al cargar el calendario')
+  }, [error])
 
-  return { turnos, loading, error }
+  return { turnos: datos ?? [], loading, error: error?.message ?? null }
 }
 
 export function useHorariosDisponibles(profesionalId, servicioId, fecha) {
-  const [horarios, setHorarios] = useState([])
-  const [loading, setLoading] = useState(false)
-
   const fechaKey = fecha ? format(fecha, 'yyyy-MM-dd') : null
+  // Sin los tres datos, o con una fecha pasada, no se consulta y no hay horarios.
+  const clave =
+    profesionalId && servicioId && fechaKey && esFechaFutura(fecha)
+      ? `${profesionalId}_${servicioId}_${fechaKey}`
+      : null
 
-  useEffect(() => {
-    if (!profesionalId || !servicioId || !fechaKey) {
-      setHorarios([])
-      return
-    }
+  const { datos, loading } = useConsulta(
+    () =>
+      turnosService
+        .obtenerHorariosDisponibles(profesionalId, servicioId, new Date(fechaKey + 'T00:00:00'))
+        .then((slots) => filtrarSlotsPasados(slots, fecha))
+        .catch(() => []),
+    clave,
+  )
 
-    // Bloquear fechas pasadas antes de ir a la DB
-    if (!esFechaFutura(fecha)) {
-      setHorarios([])
-      return
-    }
-
-    setLoading(true)
-    turnosService
-      .obtenerHorariosDisponibles(profesionalId, servicioId, new Date(fechaKey + 'T00:00:00'))
-      .then((slots) => setHorarios(filtrarSlotsPasados(slots, fecha)))
-      .catch(() => setHorarios([]))
-      .finally(() => setLoading(false))
-  }, [profesionalId, servicioId, fechaKey])
-
-  return { horarios, loading }
+  return { horarios: clave && !loading ? (datos ?? []) : [], loading }
 }
 
 /**

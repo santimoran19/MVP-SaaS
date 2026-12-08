@@ -10,27 +10,24 @@ export function GestionHorarios() {
   const [loading, setLoading] = useState(true)
   const [guardando, setGuardando] = useState(null)
 
-  useEffect(() => {
-    cargar()
-  }, [])
+  const prepararHorarios = (data) =>
+    data.map((h) => ({
+      ...h,
+      _inicio: h.hora_inicio?.slice(0, 5) ?? '09:00',
+      _fin: h.hora_fin?.slice(0, 5) ?? '18:00',
+    }))
 
-  const cargar = async () => {
-    setLoading(true)
-    try {
-      const data = await horariosService.obtenerTodos()
-      setHorarios(
-        data.map((h) => ({
-          ...h,
-          _inicio: h.hora_inicio?.slice(0, 5) ?? '09:00',
-          _fin: h.hora_fin?.slice(0, 5) ?? '18:00',
-        }))
-      )
-    } catch (e) {
-      toast.error('Error al cargar horarios', { description: e.message })
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let vigente = true
+    horariosService
+      .obtenerTodos()
+      .then((data) => vigente && setHorarios(prepararHorarios(data)))
+      .catch((e) => vigente && toast.error('Error al cargar horarios', { description: e.message }))
+      .finally(() => vigente && setLoading(false))
+    return () => {
+      vigente = false
     }
-  }
+  }, [])
 
   const handleChange = (id, field, value) =>
     setHorarios((prev) => prev.map((h) => (h.id === id ? { ...h, [field]: value } : h)))

@@ -1,7 +1,9 @@
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
+import { MODO_DEMO } from '@/lib/demo'
+import { bloqueosDemo } from './demo/bloqueos'
 
-export const bloqueosService = {
+const bloqueosSupabase = {
   async listarPorProfesionalYFecha(profesionalId, fecha) {
     const { data, error } = await supabase
       .from('bloqueos_horarios')
@@ -38,3 +40,5 @@ export const bloqueosService = {
     if (error) throw error
   },
 }
+
+export const bloqueosService = MODO_DEMO ? bloqueosDemo : bloqueosSupabase

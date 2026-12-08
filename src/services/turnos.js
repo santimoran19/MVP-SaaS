@@ -1,7 +1,10 @@
 import { supabase } from '@/lib/supabase'
 import { format } from 'date-fns'
+import { calcularHorariosLibres } from '@/lib/agenda'
+import { MODO_DEMO } from '@/lib/demo'
+import { turnosDemo } from './demo/turnos'
 
-export const turnosService = {
+const turnosSupabase = {
   async obtenerTurnosDia(fecha) {
     const fechaStr = format(fecha, 'yyyy-MM-dd')
     const { data, error } = await supabase
@@ -167,38 +170,4 @@ export const turnosService = {
   },
 }
 
-function calcularHorariosLibres(horaInicio, horaFin, turnosExistentes, duracionMinutos, bloqueos = []) {
-  const slots = []
-  let [h, m] = horaInicio.split(':').map(Number)
-  const [hFin, mFin] = horaFin.split(':').map(Number)
-  const minutosFinales = hFin * 60 + mFin
-
-  while (h * 60 + m + duracionMinutos <= minutosFinales) {
-    const inicioSlot = h * 60 + m
-    const finSlot = inicioSlot + duracionMinutos
-    const horaSlot = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-
-    const ocupado = turnosExistentes.some((turno) => {
-      const [th, tm] = turno.hora.split(':').map(Number)
-      const inicioTurno = th * 60 + tm
-      const finTurno = inicioTurno + (turno.duracion_minutos || 30)
-      return inicioSlot < finTurno && finSlot > inicioTurno
-    })
-
-    const bloqueado = bloqueos.some((b) => {
-      const [bIh, bIm] = b.hora_inicio.split(':').map(Number)
-      const [bFh, bFm] = b.hora_fin.split(':').map(Number)
-      return inicioSlot < bFh * 60 + bFm && finSlot > bIh * 60 + bIm
-    })
-
-    if (!ocupado && !bloqueado) slots.push(horaSlot)
-
-    m += duracionMinutos
-    if (m >= 60) {
-      h += Math.floor(m / 60)
-      m = m % 60
-    }
-  }
-
-  return slots
-}
+export const turnosService = MODO_DEMO ? turnosDemo : turnosSupabase
