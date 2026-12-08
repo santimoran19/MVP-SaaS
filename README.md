@@ -22,7 +22,7 @@ React 19, Vite, Tailwind CSS 4, componentes con Radix UI, React Hook Form + Zod,
 
 ## Modo demo
 
-Si no hay proyecto de Supabase configurado, o con `VITE_DEMO=true`, la app usa una base de ejemplo que vive en el navegador: una barbería con tres profesionales y turnos alrededor de la fecha de hoy. Se puede reservar, entrar al panel con `demo@turnoapp.com` / `demo1234`, confirmar, mover y cancelar turnos. Las reglas de la reserva son las mismas que valida la base de verdad. La demo publicada funciona así, para que no dependa de que el proyecto de Supabase esté activo.
+Si no hay proyecto de Supabase configurado, o con `VITE_DEMO=true`, la app usa una base de ejemplo que vive en el navegador: una barbería con tres profesionales y turnos alrededor de la fecha de hoy. Se puede reservar, entrar al panel con `demo@turnoapp.com` / `demo1234`, confirmar, mover y cancelar turnos. Las reglas de la reserva son las mismas que valida la base de verdad. La demo publicada funciona así (lo activa `.env.production`), para que no dependa de que el proyecto de Supabase esté activo. Para producción con base real, se borra ese archivo.
 
 ## Correrlo en local
 
